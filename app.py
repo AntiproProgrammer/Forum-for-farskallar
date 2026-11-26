@@ -36,6 +36,28 @@ def query(sql, params=(), fetchone=False, commit=False):
 def index():
     username = session.get('username')
 
+    # Hämta alla inlägg + vem som skrev dem
+    posts = query('''
+        SELECT posts.content, posts.created_at, users.username
+        FROM posts
+        JOIN users ON posts.user_id = users.id
+        ORDER BY posts.created_at DESC
+    ''')
+
+    # Bygg HTML för inläggen
+    posts_html = ''
+    if posts:
+        for post in posts:
+            posts_html += f'''
+                <div style="border:1px solid #ccc; padding:10px; margin:10px 0;">
+                    <strong>{post['username']}</strong>
+                    <small>({post['created_at']})</small><br>
+                    {post['content']}
+                </div>
+            '''
+    else:
+        posts_html = '<p>Inga inlägg ännu.</p>'
+
     if username:
         user = query(
             'SELECT id, username, description FROM users WHERE username = %s',
@@ -49,19 +71,22 @@ def index():
 
         return f'''
             <h1>Välkommen, {user['username']}!</h1>
-            <p>Beskrivning: {user['description']}</p>
-            <p>Ditt id i databasen: {user['id']}</p>
-            <ul>
-                <li><a href="/new_post">Skriv nytt inlägg</a></li>
-                <li><a href="/profile">Min profil</a></li>
-                <li><a href="/logout">Logga ut</a></li>
-            </ul>
+            <p>
+                <a href="/new_post">Skriv nytt inlägg</a> |
+                <a href="/logout">Logga ut</a>
+            </p>
+            <hr>
+            <h2>Senaste inläggen</h2>
+            {posts_html}
         '''
     else:
-        return '''
-            <h1>Inte inloggad</h1>
-            <p>Du måste logga in för att se mer.</p>
+        return f'''
+            <h1>Forum för fårskallar</h1>
+            <p>Du måste logga in för att skriva inlägg.</p>
             <a href="/login">Logga in</a>
+            <hr>
+            <h2>Senaste inläggen</h2>
+            {posts_html}
         '''
 
 
